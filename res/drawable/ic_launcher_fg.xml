@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- big sparkle -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M50,30 C52.2,45 57,49.8 72,52 C57,54.2 52.2,59 50,74 C47.8,59 43,54.2 28,52 C43,49.8 47.8,45 50,30 Z" />
+    <!-- small sparkle -->
+    <path android:fillColor="#FFFF453A"
+        android:pathData="M72,30 C72.9,35.6 74.4,37.1 80,38 C74.4,38.9 72.9,40.4 72,46 C71.1,40.4 69.6,38.9 64,38 C69.6,37.1 71.1,35.6 72,30 Z" />
+</vector>

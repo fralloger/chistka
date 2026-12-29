@@ -1,0 +1,11 @@
+# build output
+out/
+*.apk
+*.idsig
+
+# downloaded by build.py
+third_party/
+
+# signing keys must never be published
+*.keystore
+*.jks
