@@ -14,7 +14,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-VERSION_CODE, VERSION_NAME = 3, "1.2"
+VERSION_CODE, VERSION_NAME = 4, "1.3"
 
 ROOT = Path(__file__).resolve().parent
 SDK = Path(os.environ["LOCALAPPDATA"]) / "Android" / "Sdk"
@@ -25,6 +25,8 @@ TP = ROOT / "third_party"
 AAR = TP / "onnxruntime-android-1.32.0.aar"
 MODEL = TP / "lama_fp32.onnx"
 DET = TP / "det" / "ch_PP-OCRv4_det_infer.onnx"
+# Real-ESRGAN general x4v3 exported by tools/export_sr.py (BSD-3-Clause), small enough for git
+SR = ROOT / "models" / "sr-general-x4v3.onnx"
 FETCH = {
     # big-lama exported to ONNX by Carve (Apache-2.0)
     MODEL: ("https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx",
@@ -83,7 +85,7 @@ def main():
             z.extract(n, OUT / "ort")
     ort_jar = OUT / "ort" / "classes.jar"
 
-    for src, name in ((MODEL, "lama.onnx"), (DET, "det.onnx")):
+    for src, name in ((MODEL, "lama.onnx"), (DET, "det.onnx"), (SR, "sr.onnx")):
         try:
             os.link(src, OUT / "assets" / name)
         except OSError:

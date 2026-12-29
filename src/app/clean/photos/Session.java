@@ -71,6 +71,11 @@ final class Session {
         });
     }
 
+    static Item find(int id) {
+        for (Item it : items) if (it.id == id) return it;
+        return null;
+    }
+
     static Item current() {
         return current >= 0 && current < items.size() ? items.get(current) : null;
     }

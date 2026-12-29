@@ -35,7 +35,7 @@ public final class MainActivity extends Activity implements Session.Listener, Pa
     private float dp;
     private View emptyView, editorView;
     private boolean detecting;
-    private TextView btnFind;
+    private TextView btnFind, btnMore;
     private TextView emptyModel, title, status, btnAll, btnUndo, btnCompare, btnRevert, btnCopy, btnGo;
     private final TextView[] tools = new TextView[3];
     private PaintView paint;
@@ -317,7 +317,7 @@ public final class MainActivity extends Activity implements Session.Listener, Pa
             st = Session.modelState == Session.MODEL_LOADING ? "Жду, пока загрузится нейросеть…" : "В очереди";
             over = "В очереди…";
         } else if (it.state == Item.WORKING) {
-            st = "Убираю…" + (it.progress != null ? " часть " + it.progress : "");
+            st = it.task + "…" + (it.progress != null ? " часть " + it.progress : "");
             over = st;
         } else if (it.state == Item.ERROR) {
             st = "Ошибка: " + it.error;
@@ -326,7 +326,7 @@ public final class MainActivity extends Activity implements Session.Listener, Pa
                     ? "Красным — то, что уберётся. Лишнюю рамку убери касанием"
                     : "Красным — то, что уберётся. Готово — жми «Убрать»";
         } else if (!it.versions.isEmpty()) {
-            st = "Сохранено в Pictures/Clean" + (it.versions.size() > 1 ? " · проходов: " + it.versions.size() : "")
+            st = "Сохранено в Pictures/Clean" + (it.versions.size() > 1 ? " · версий: " + it.versions.size() : "")
                     + ". Осталось что-то — закрась и убери ещё раз";
         } else {
             st = paint.tool == Stroke.RECT
@@ -377,6 +377,70 @@ public final class MainActivity extends Activity implements Session.Listener, Pa
             if (!x.busy() && x.versions.isEmpty() && x.loadError == null) { select(j); return; }
         }
         refresh();
+    }
+
+    /** «⋯»: crop/turn, upscaling, updates. */
+    private void showMenu() {
+        final Item it = Session.current();
+        android.widget.PopupMenu pm = new android.widget.PopupMenu(this, btnMore);
+        android.view.Menu m = pm.getMenu();
+        boolean ready = it != null && !it.busy() && it.current() != null;
+        m.add(0, 1, 0, "Обрезка и поворот").setEnabled(ready);
+        int[] wh = ready ? size(it.current()) : null;
+        boolean x2 = ready && wh != null && Upscaler.fits(wh[0], wh[1], 2);
+        boolean x4 = ready && wh != null && Upscaler.fits(wh[0], wh[1], 4);
+        m.add(0, 2, 0, x2 ? "Улучшить ×2 (" + mp(wh, 2) + ")" : "Улучшить ×2 — фото уже большое").setEnabled(x2);
+        m.add(0, 3, 0, x4 ? "Улучшить ×4 (" + mp(wh, 4) + ")" : "Улучшить ×4 — фото уже большое").setEnabled(x4);
+        int many = 0;
+        for (Item x : Session.items) if (!x.busy() && x.current() != null) many++;
+        if (many > 1) m.add(0, 4, 0, "Улучшить ×2 все подходящие (" + many + ")");
+        m.add(0, 5, 0, "Проверить обновления");
+        pm.setOnMenuItemClickListener(mi -> {
+            switch (mi.getItemId()) {
+                case 1:
+                    startActivity(new Intent(this, EditActivity.class).putExtra(EditActivity.EXTRA_ID, it.id));
+                    return true;
+                case 2: case 3:
+                    askNotifications();
+                    Processor.upscale(this, it, mi.getItemId() == 2 ? 2 : 4);
+                    refresh();
+                    return true;
+                case 4:
+                    upscaleAll();
+                    return true;
+                case 5:
+                    checkUpdate(true);
+                    return true;
+            }
+            return false;
+        });
+        pm.show();
+    }
+
+    private void upscaleAll() {
+        askNotifications();
+        int n = 0, big = 0;
+        for (Item x : new ArrayList<>(Session.items)) {
+            if (x.busy() || x.current() == null) continue;
+            int[] wh = size(x.current());
+            if (wh != null && Upscaler.fits(wh[0], wh[1], 2)) { Processor.upscale(this, x, 2); n++; } else big++;
+        }
+        toast("Улучшаю ×2: " + n + " фото" + (big > 0 ? ", пропущено больших: " + big : ""));
+        refresh();
+    }
+
+    /** Pixel size with EXIF orientation applied. */
+    private static int[] size(File f) {
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeFile(f.getPath(), o);
+        if (o.outWidth <= 0) return null;
+        int r = Images.orientation(f);
+        return r >= 5 && r <= 8 ? new int[]{o.outHeight, o.outWidth} : new int[]{o.outWidth, o.outHeight};
+    }
+
+    private static String mp(int[] wh, int k) {
+        return wh[0] * k + "×" + wh[1] * k;
     }
 
     private void findText() {
@@ -593,6 +657,13 @@ public final class MainActivity extends Activity implements Session.Listener, Pa
         LinearLayout.LayoutParams allLp = new LinearLayout.LayoutParams(-2, dp(40));
         allLp.leftMargin = dp(6);
         top.addView(btnAll, allLp);
+        btnMore = button("⋯", false);
+        btnMore.setTextSize(20);
+        btnMore.setPadding(0, 0, 0, dp(4));
+        btnMore.setOnClickListener(v -> showMenu());
+        LinearLayout.LayoutParams moreLp = new LinearLayout.LayoutParams(dp(44), dp(40));
+        moreLp.leftMargin = dp(6);
+        top.addView(btnMore, moreLp);
         ed.addView(top);
         status = text("", 13, SUB);
         status.setMaxLines(2);

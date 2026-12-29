@@ -12,7 +12,7 @@ final class Item {
 
     static final class Version {
         final File file;
-        /** the strokes this version was made with, restored on undo */
+        /** the marks to bring back on undo; null = leave the current marks alone */
         final ArrayList<Stroke> strokes;
 
         Version(File file, ArrayList<Stroke> strokes) {
@@ -33,6 +33,8 @@ final class Item {
     final ArrayList<Stroke> strokes = new ArrayList<>();
     int state = IDLE;
     String error, progress;
+    /** what is being done, for the status line: «Убираю», «Улучшаю»… */
+    String task = "Убираю";
     Bitmap thumb;
 
     /** MediaStore entry of the saved result; touched on the worker thread only */

@@ -103,7 +103,8 @@ public final class WorkService extends Service {
                 .setContentIntent(openApp(this));
         int jobs = Session.activeJobs();
         if (jobs > 0) {
-            b.setContentTitle("Убираю надписи");
+            Item w = Session.working();
+            b.setContentTitle(w != null && w.task != null ? w.task + " фото" : "Обработка фото");
             Item cur = Session.working();
             String text = jobs == 1 ? "Осталось 1 фото" : "Осталось фото: " + jobs;
             if (cur != null && cur.progress != null) text += " · часть " + cur.progress;

@@ -234,10 +234,13 @@ final class PaintView extends View {
         }
         fitIfNeeded();
         c.save();
-        c.concat(m);
         if (showAlt && alt != null) {
-            c.drawBitmap(alt, null, new RectF(0, 0, image.getWidth(), image.getHeight()), bmpPaint);
+            // the original in its own proportions (after a crop or a turn they differ)
+            float k = Math.min(getWidth() / (float) alt.getWidth(), getHeight() / (float) alt.getHeight());
+            float w = alt.getWidth() * k, h = alt.getHeight() * k;
+            c.drawBitmap(alt, null, new RectF((getWidth() - w) / 2, (getHeight() - h) / 2, (getWidth() + w) / 2, (getHeight() + h) / 2), bmpPaint);
         } else {
+            c.concat(m);
             c.drawBitmap(image, 0, 0, bmpPaint);
             if (overlay != null) c.drawBitmap(overlay, 0, 0, ovPaint);
             if (cur != null && cur.type == Stroke.RECT && cur.n >= 4) {
